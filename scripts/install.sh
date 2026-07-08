@@ -71,8 +71,12 @@ is_under_directory() {
 }
 
 build_tool() {
+  if [[ -x "$PROJECT_DIR/bin/archive-tool" ]]; then
+    return
+  fi
+
   if ! command -v swift >/dev/null 2>&1; then
-    dialog "没有找到 Swift。请先安装 Xcode Command Line Tools，然后再双击安装。" "安装归档工具" "stop"
+    dialog "没有找到 Swift，也没有找到下载包自带的 bin/archive-tool。\n\n如果你是普通用户，请从 GitHub Releases 下载 zip 安装包。\n如果你是从源码安装，请先安装 Xcode Command Line Tools。" "安装归档工具" "stop"
     exit 1
   fi
 
@@ -81,8 +85,17 @@ build_tool() {
 }
 
 copy_files() {
+  local tool_path="$PROJECT_DIR/bin/archive-tool"
+  if [[ ! -x "$tool_path" ]]; then
+    tool_path="$PROJECT_DIR/.build/release/archive-tool"
+  fi
+  if [[ ! -x "$tool_path" ]]; then
+    dialog "安装失败：找不到 archive-tool 可执行文件。" "安装归档工具" "stop"
+    exit 1
+  fi
+
   mkdir -p "$INSTALL_DIR"
-  cp "$PROJECT_DIR/.build/release/archive-tool" "$INSTALL_DIR/archive-tool"
+  cp "$tool_path" "$INSTALL_DIR/archive-tool"
   cp "$PROJECT_DIR/scripts/archive-to-icloud.sh" "$INSTALL_DIR/archive-to-icloud.sh"
   cp "$PROJECT_DIR/scripts/archive-to-external.sh" "$INSTALL_DIR/archive-to-external.sh"
   chmod +x "$INSTALL_DIR/archive-tool" "$INSTALL_DIR/archive-to-icloud.sh" "$INSTALL_DIR/archive-to-external.sh"
@@ -269,7 +282,7 @@ main() {
   /usr/bin/plutil -lint "$SERVICES_DIR/移入外置硬盘归档.workflow/Contents/document.wflow" >/dev/null
 
   if [[ -z "${MAC_ARCHIVE_SKIP_DIALOGS:-}" ]]; then
-    dialog "安装完成。\n\n怎么使用：\n1. 打开 Finder。\n2. 选中文件或文件夹。\n3. 右键点击。\n4. 在“快速操作”或“服务”里选择：移入 iCloud 归档 / 移入外置硬盘归档。\n\n归档文件夹：$archive_folder_name\niCloud 归档：$HOME/Library/Mobile Documents/com~apple~CloudDocs/$archive_folder_name\n外置硬盘归档：$external_root" "安装归档工具" "note"
+    dialog "安装完成。\n\n怎么使用：\n1. 打开 Finder。\n2. 选中文件或文件夹。\n3. 右键点击。\n4. 在“快速操作”或“服务”里选择：移入 iCloud 归档 / 移入外置硬盘归档。\n\n归档文件夹：$archive_folder_name\niCloud 归档：$icloud_root\n外置硬盘归档：$external_root" "安装归档工具" "note"
   fi
 }
 
